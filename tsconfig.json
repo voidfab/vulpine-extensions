@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["node", "bun"]
+  },
+  "files": [
+    "pi/todo-list/index.ts",
+    "pi/batch-order/index.ts",
+    "pi/report/index.ts",
+    "pi/report/mcp.ts",
+    "pi/report/stop-hook.ts",
+    "pi/report/session_mcp_config.ts",
+    "pi/report/verified_done.ts",
+    "pi/report/context-window.ts"
+  ]
+}

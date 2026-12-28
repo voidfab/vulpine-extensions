@@ -1,0 +1,37 @@
+{
+  "name": "vulpine-extensions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pi extensions: a to-do list that survives sessions, ordered tool calls within a batch, and task reports from agents in herdr panes.",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/voidfab/vulpine-extensions.git" },
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": [
+      "./pi/todo-list/index.ts",
+      "./pi/batch-order/index.ts",
+      "./pi/report/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json",
+    "build:report-mcp": "bun build pi/report/mcp.ts --target node --outfile dist/report-mcp.mjs",
+    "build:report-stop": "bun build pi/report/stop-hook.ts --target node --outfile dist/report-stop.mjs"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.4.0",
+    "@types/bun": "1.4.0",
+    "@types/node": "22.20.2",
+    "typebox": "1.3.11",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,22 @@
+[package]
+name = "vulpine-room"
+version = "0.1.0"
+description = "Make a room speak or play a clip: Sonos, UPnP, Home Assistant and Alexa speakers behind one command, with a receipt"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vulpine-room"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+native-tls = "0.2"
+vulpine-helper-support = { path = "../support" }
+vulpine-pyjson = { path = "../pyjson" }
+
+[lints]
+workspace = true

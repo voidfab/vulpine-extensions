@@ -1,0 +1,22 @@
+# One lock for every crate. Each folder is one crate; the Pi extensions in pi/ are not part of this workspace.
+[workspace]
+resolver = "2"
+members = ["herdr", "home", "room", "vision", "frigate-relay", "pyjson", "support"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.91"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/voidfab/vulpine-extensions"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+try_err = "warn"
+unimplemented = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"

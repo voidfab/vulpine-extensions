@@ -1,0 +1,18 @@
+{
+  "upstream": {
+    "source": "homeassistant",
+    "url": "http://homeassistant.example:8123",
+    "token_file": "~/.config/vulpine/room-speaker.env"
+  },
+  "subjects": {
+    "office/light": {"entity": "light.office_ceiling", "kind": "light", "room": "office", "label": "Office ceiling light"},
+    "kitchen/coffee": {"entity": "switch.coffee_maker", "kind": "switch", "room": "kitchen", "label": "Coffee maker"},
+    "living-room/speaker": {"entity": "media_player.living_room", "kind": "media_player", "room": "living-room", "label": "Living room speaker", "vulpine_speaker": true}
+  },
+  "frigate": {
+    "enabled": false,
+    "env_file": "~/.config/vulpine/mqtt.env",
+    "topic_prefix": "frigate",
+    "cameras": {}
+  }
+}

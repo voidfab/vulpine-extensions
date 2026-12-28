@@ -1,0 +1,22 @@
+[package]
+name = "vulpine-frigate-relay"
+version = "0.1.0"
+description = "Frigate's review alerts over MQTT, posted as signed Standard Webhooks to a local URL"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vulpine-frigate-relay"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+sha2 = "0.10"
+vulpine-home = { path = "../home" }
+vulpine-helper-support = { path = "../support" }
+
+[lints]
+workspace = true

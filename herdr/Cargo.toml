@@ -1,0 +1,25 @@
+[package]
+name = "vulpine-herdr"
+version = "0.1.0"
+description = "Command-line helpers for coding agents running in herdr panes: read what an agent said, digest a check, summarize worktrees, verify a report, run one bounded command"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+
+[[bin]]
+name = "vulpine-herdr"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+vulpine-helper-support = { path = "../support" }
+vulpine-pyjson = { path = "../pyjson" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

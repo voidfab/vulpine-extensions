@@ -1,0 +1,10 @@
+{
+  "tts": {"server": "http://127.0.0.1:28850", "voice": "default"},
+  "url_server": {"bind": "192.0.2.10", "port": 8861, "ttl_s": 60},
+  "aliases": {"lounge": "living-room", "study": "office"},
+  "targets": {
+    "living-room": {"driver": "sonos_clip", "host": "192.0.2.21", "volume": 25, "label": "Living room, Sonos"},
+    "office": {"driver": "upnp", "host": "192.0.2.22", "port": 49154, "desc_path": "/MediaRenderer/desc.xml", "volume": 25, "label": "Office, a UPnP receiver"},
+    "kitchen": {"driver": "ha", "ha_url": "http://homeassistant.example:8123", "entity": "media_player.kitchen", "volume": 25, "label": "Kitchen, through Home Assistant"}
+  }
+}

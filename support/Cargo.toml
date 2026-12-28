@@ -1,0 +1,16 @@
+[package]
+name = "vulpine-helper-support"
+version = "0.1.0"
+description = "What the programs share: the config and state folders, and calls whose failure is told, not raised"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vulpine_helper_support"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

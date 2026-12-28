@@ -1,0 +1,22 @@
+[package]
+name = "vulpine-vision"
+version = "0.1.0"
+description = "Ask one question about one camera frame: Frigate stills and event clips, answered by an OpenAI-compatible vision model"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vulpine-vision"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+regex = "1"
+vulpine-helper-support = { path = "../support" }
+vulpine-home = { path = "../home" }
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+# Build output.
+target/
+dist/
+node_modules/
+.DS_Store
+# Your own maps and credentials: never commit them.
+*.env
+/home.json
+/rooms.json

@@ -1,0 +1,26 @@
+[package]
+name = "vulpine-home"
+version = "0.1.0"
+description = "Home Assistant from the command line: named subjects, one verb with a receipt, undo, history, events, and Frigate and Ring over MQTT"
+edition.workspace = true
+rust-version.workspace = true
+license = "(MIT OR Apache-2.0) AND Apache-2.0"
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vulpine-home"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+native-tls = "0.2"
+sha2 = "0.10"
+vulpine-helper-support = { path = "../support" }
+vulpine-pyjson = { path = "../pyjson" }
+
+[dev-dependencies]
+proptest = "1.12"
+
+[lints]
+workspace = true
