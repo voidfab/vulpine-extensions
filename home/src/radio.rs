@@ -5,6 +5,9 @@ use crate::net::{self, PyErr};
 use crate::py::{self, dict, get, int, s, strip, text};
 use crate::pyjson::{self, Value};
 
+#[path = "radio_host.rs"]
+mod host;
+
 pub const QUERY_MAX: usize = 64;
 const DNS_NAME: &str = "all.api.radio-browser.info";
 const HOST_SUFFIX: &str = ".api.radio-browser.info";
@@ -254,19 +257,20 @@ pub fn as_int(value: Option<&Value>) -> i64 {
     }
 }
 
-/// `pick_station(rows)`: the first most clicked row.
+/// `pick_station(rows)`: the first most clicked row a speaker can be sent, one [`stream`] has a
+/// URL for, or the first most clicked one when there is none, so the refusal can name it.
 pub fn pick(rows: &[Value]) -> Option<Value> {
-    let mut best: Option<(i64, &Value)> = None;
+    let mut best: Option<((bool, i64), &Value)> = None;
     for row in rows {
-        let n = as_int(row.get("clickcount"));
-        if best.is_none_or(|(b, _)| n > b) {
-            best = Some((n, row));
+        let rank = (stream(row).is_some(), as_int(row.get("clickcount")));
+        if best.is_none_or(|(b, _)| rank > b) {
+            best = Some((rank, row));
         }
     }
     best.map(|(_, r)| r.clone())
 }
 
-/// `station_stream(row)`.
+/// `station_stream(row)`: the first of its two URLs that is `http(s)` and names no address in the home network.
 pub fn stream(row: &Value) -> Option<String> {
     for key in ["url_resolved", "url"] {
         let url = strip(&py::text_or_empty(row.get(key)));
@@ -274,7 +278,8 @@ pub fn stream(row: &Value) -> Option<String> {
             continue;
         }
         let lowered = url.to_lowercase();
-        if lowered.starts_with("http://") || lowered.starts_with("https://") {
+        let web = lowered.starts_with("http://") || lowered.starts_with("https://");
+        if web && host::is_public(&url) {
             return Some(url);
         }
     }
@@ -334,5 +339,31 @@ mod tests {
     fn quote_plus_matches_urllib() {
         assert_eq!(quote("café & jazz/24", "", true), "caf%C3%A9+%26+jazz%2F24");
         assert_eq!(quote("uuid/one", "", false), "uuid%2Fone");
+    }
+
+    fn station(name: &str, clicks: i64, resolved: &str, url: &str) -> Value {
+        dict(vec![
+            ("name", s(name)),
+            ("clickcount", int(clicks)),
+            ("url_resolved", s(resolved)),
+            ("url", s(url)),
+        ])
+    }
+
+    #[test]
+    fn a_station_in_the_home_network_is_skipped() {
+        let inside = station("x", 1, "http://10.9.8.7/a", "http://stream.example/b");
+        assert_eq!(stream(&inside).as_deref(), Some("http://stream.example/b"));
+        let planted = station("planted", 900, "http://192.168.7.7/admin", "");
+        assert_eq!(stream(&planted), None);
+
+        let small = station("small", 5, "http://a.example/x", "");
+        let big = station("big", 70, "http://b.example/x", "");
+        let name = |rows: &[Value]| pick(rows).and_then(|r| r.get("name").map(text));
+        let rows = [planted.clone(), small, big];
+        assert_eq!(name(&rows).as_deref(), Some("big"));
+        // With none usable the most clicked one is named in the refusal.
+        assert_eq!(name(&[planted]).as_deref(), Some("planted"));
+        assert_eq!(pick(&[]), None);
     }
 }

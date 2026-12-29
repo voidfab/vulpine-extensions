@@ -9,8 +9,8 @@ Vulpine.
 | `batch-order` | Tool calls sent in one message wait for the earlier calls they conflict with | A herdr pane |
 | `report` | A `submit_task_report` tool that writes a checked JSON report of the work | A herdr pane |
 
-A herdr pane means `HERDR_ENV=1` and a `HERDR_PANE_ID` such as `w1:p3`; herdr, the terminal multiplexer for agents, sets
-both. Anywhere else an extension registers nothing, so without herdr only `todo-list` does anything, and only once you
+A herdr pane means `HERDR_ENV=1` and a `HERDR_PANE_ID` such as `w1:p3`; [herdr](https://herdr.dev), the terminal
+multiplexer for agents, sets both. Anywhere else an extension registers nothing, so without herdr only `todo-list` does anything, and only once you
 set `VULPINE_TODO_LIST=1`.
 
 ## Install

@@ -302,7 +302,7 @@ proptest! {
     }
 
     #[test]
-    fn prop_hazard_denylist_protects_all_hazardous_switches(
+    fn prop_hazard_denylist_protects_every_hazardous_switch_scene_and_plug(
         hazard in hazard_word_strat(),
         prefix in "[a-z]{0,6}",
         suffix_digits in prop::option::of(0u8..=99u8),
@@ -344,12 +344,14 @@ proptest! {
         ]);
 
         let result = home::subject_hazard(&home, &subject, &spec).unwrap();
-        if denylist_on && !allow_hazard && kind == "switch" {
+        // The entity is a `switch.*` in every case, so a light row here is a plug.
+        let checked = matches!(kind, "switch" | "scene" | "light");
+        if denylist_on && !allow_hazard && checked {
             prop_assert!(
                 result.is_some(),
-                "hazard missed for switch: entity={entity:?} label={label:?} subject={subject:?}"
+                "hazard missed for {kind}: entity={entity:?} label={label:?} subject={subject:?}"
             );
-        } else if !denylist_on || allow_hazard || kind != "switch" {
+        } else {
             prop_assert!(result.is_none());
         }
     }

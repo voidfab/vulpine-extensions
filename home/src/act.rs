@@ -1,4 +1,4 @@
-//! Contract 3, verbs on subjects: `act` (one subject or a room / zone group), `act_one`
+//! Verbs on subjects: `act` (one subject or a room / zone group), `act_one`
 //! with its policy (allow kinds, confirm subjects, the confirm code, the hazard denylist, the light feature gate,
 //! `play_station`), the measured ack, `undo_plan` and `restore`, as the Python original does them, receipt key for key.
 

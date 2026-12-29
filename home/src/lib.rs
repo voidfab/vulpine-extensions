@@ -5,7 +5,7 @@
 //! ```text
 //! homectl list | probe | subjects | aliases [--write] | recap [--since 3h]
 //! homectl run [--replay TAP.jsonl]             the events-in contract, forever
-//! homectl act --subject S --verb V [--value N]  verbs on subjects (contract 3): one receipt
+//! homectl act --subject S --verb V [--value N]  verbs on subjects: one receipt
 //! homectl undo | restore                       the plan / the memory as a JSON array on stdin
 //! homectl notify | notify-services             the companion app push and its service names
 //! homectl init [--url U]                       propose home.json from the upstream

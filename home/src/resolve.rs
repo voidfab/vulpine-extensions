@@ -1,5 +1,7 @@
 //! The subject resolver and the room / zone groups: a spoken phrase
 //! to one subject of the map, in four tiers.
+//!
+//! Tier 4 is ported from gazetteer-matcher 1.2.0 (https://github.com/OHF-Voice/gazetteer-matcher, Apache-2.0); changed.
 
 use crate::home::{alias_key, kind_of, subjects, verbs_of, zones_in, FILLER_WORDS};
 use crate::net::PyErr;

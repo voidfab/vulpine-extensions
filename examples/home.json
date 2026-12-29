@@ -1,6 +1,6 @@
 {
   "upstream": {
-    "source": "homeassistant",
+    "source": "ha",
     "url": "http://homeassistant.example:8123",
     "token_file": "~/.config/vulpine/room-speaker.env"
   },

@@ -1,5 +1,26 @@
 use super::*;
 
+/// A context with a token and no upstream: whatever passes the gate ends as `upstream_unreachable`.
+fn offline_ctx() -> crate::Ctx {
+    crate::Ctx {
+        env: vec![("HA_LONG_LIVED_TOKEN".into(), "made-up".into())],
+        clock: crate::pytime::Clock::new(None).unwrap(),
+        home_dir: ".".into(),
+        map_file: "home.json".into(),
+        token_file: "no-such-file.env".into(),
+        ring_frames_dir: "ring-frames".into(),
+    }
+}
+
+fn policy_for(kinds: &[&str]) -> crate::act::Policy {
+    crate::act::Policy {
+        allow_kinds: kinds.iter().map(|k| (*k).to_string()).collect(),
+        confirm_subjects: Vec::new(),
+        settle_s: 0.0,
+        owner: None,
+    }
+}
+
 #[test]
 fn hazard_token_matches_appliance_and_critical_tokens_singular_plural_and_suffixed() {
     let cases = [
@@ -130,20 +151,8 @@ fn init_proposes_confirm_and_act_refuses_ga_rear_door_and_den_heating_mat() {
         );
 
         let home = dict(vec![("subjects", subjects.clone())]);
-        let mut ctx = crate::Ctx {
-            env: Vec::new(),
-            clock: crate::pytime::Clock::new(None).unwrap(),
-            home_dir: ".".into(),
-            map_file: "home.json".into(),
-            token_file: "room-speaker.env".into(),
-            ring_frames_dir: "ring-frames".into(),
-        };
-        let policy = crate::act::Policy {
-            allow_kinds: vec!["switch".into()],
-            confirm_subjects: Vec::new(),
-            settle_s: 0.0,
-            owner: None,
-        };
+        let mut ctx = offline_ctx();
+        let policy = policy_for(&["switch"]);
         let (receipt, code) = crate::act::act_one(
             &mut ctx,
             &home,
@@ -195,4 +204,196 @@ fn init_proposes_a_climate_subject_for_a_thermostat() {
         Some("climate")
     );
     assert_eq!(get(spec, "tier").unwrap(), None);
+}
+
+fn row(entity: &str, kind: &str, extra: &[(&str, Value)]) -> Value {
+    let mut spec = dict(vec![("entity", s(entity)), ("kind", s(kind))]);
+    for (k, v) in extra {
+        set(&mut spec, k, v.clone());
+    }
+    spec
+}
+
+/// The gate once read `tier: confirm` on switches only, and a scene or a plug on a light row
+/// skipped the name check.
+#[test]
+fn the_hazard_gate_covers_scenes_plugs_on_light_rows_and_a_confirm_tier_on_every_kind() {
+    let home = dict(vec![]);
+    let off = dict(vec![("hazard_denylist", Value::Bool(false))]);
+    let confirm = [("tier", s("confirm"))];
+    let unlock = [("label", s("Unlock and go"))];
+    let cases = [
+        (
+            "hall/scene-open",
+            row("scene.open_garage", "scene", &[]),
+            Some("garage"),
+        ),
+        (
+            "hall/scene-out",
+            row("scene.out", "scene", &unlock),
+            Some("unlock"),
+        ),
+        (
+            "garage/scene-bright",
+            row("scene.bright", "scene", &[]),
+            Some("garage"),
+        ),
+        ("hall/scene-movie", row("scene.movie", "scene", &[]), None),
+        (
+            "den/warm",
+            row("switch.space_heater", "light", &[]),
+            Some("heater"),
+        ),
+        ("den/corner", row("switch.corner_lamp", "light", &[]), None),
+        (
+            "garage/ceiling",
+            row("light.garage_ceiling", "light", &[]),
+            None,
+        ),
+        (
+            "hall/scene-leaving",
+            row("scene.leaving", "scene", &confirm),
+            Some("map"),
+        ),
+        ("den/lamp", row("light.den", "light", &confirm), Some("map")),
+        (
+            "den/player",
+            row("media_player.den", "media_player", &confirm),
+            Some("map"),
+        ),
+        (
+            "hall/warmth",
+            row("climate.hall", "climate", &confirm),
+            Some("map"),
+        ),
+        (
+            "garage/player",
+            row("media_player.garage", "media_player", &[]),
+            None,
+        ),
+        ("hall/heat", row("climate.hall", "climate", &[]), None),
+        // A lock's unlock asks with its own code, so the tier adds no second question.
+        (
+            "front-door/lock",
+            row("lock.front_door", "lock", &confirm),
+            None,
+        ),
+    ];
+    for (subject, spec, want) in &cases {
+        let got = subject_hazard(&home, subject, spec).unwrap();
+        assert_eq!(got.as_deref(), *want, "{subject}");
+        let got = subject_hazard(&off, subject, spec).unwrap();
+        assert_eq!(got, None, "{subject}, denylist off");
+        let mut lifted = spec.clone();
+        set(&mut lifted, "allow_hazard", Value::Bool(true));
+        let got = subject_hazard(&home, subject, &lifted).unwrap();
+        assert_eq!(got, None, "{subject}, allowed");
+    }
+}
+
+/// Every way to act on a subject (`act`, `undo`, `restore`) stops at the gate before it reaches Home Assistant.
+#[test]
+fn act_undo_and_restore_refuse_the_same_unconfirmed_hazards() {
+    use crate::group::{act, restore, undo_plan, Extras};
+    let confirm = [("tier", s("confirm"))];
+    let subjects = dict(vec![
+        ("hall/scene-open", row("scene.open_garage", "scene", &[])),
+        (
+            "hall/scene-leaving",
+            row("scene.leaving", "scene", &confirm),
+        ),
+        ("den/warm", row("switch.space_heater", "light", &[])),
+        (
+            "den/player",
+            row("media_player.den", "media_player", &confirm),
+        ),
+        ("hall/warmth", row("climate.hall", "climate", &confirm)),
+        ("hall/scene-movie", row("scene.movie", "scene", &[])),
+        ("front-door/lock", row("lock.front_door", "lock", &confirm)),
+    ]);
+    let home = dict(vec![
+        ("upstream", dict(vec![("url", s("http://127.0.0.1:1"))])),
+        ("subjects", subjects),
+    ]);
+    let policy = policy_for(&[
+        "light",
+        "switch",
+        "scene",
+        "media_player",
+        "climate",
+        "lock",
+    ]);
+    let mut ctx = offline_ctx();
+    let answer = |(r, code): (Value, i32)| (code, r.get("reason").map(text).unwrap_or_default());
+    let asks = (2, "confirmation_required".to_string());
+    let passes = (3, "upstream_unreachable".to_string());
+    let plain = Extras::default();
+    let confirmed = Extras {
+        confirmed: true,
+        ..plain
+    };
+    for (subject, verb, value) in [
+        ("hall/scene-open", "on", None),
+        ("hall/scene-leaving", "on", None),
+        ("den/warm", "on", None),
+        ("den/warm", "off", None),
+        ("den/warm", "toggle", None),
+        ("den/player", "play", None),
+        ("den/player", "volume", Some(py::int(20))),
+        ("hall/warmth", "set_temperature", Some(py::int(20))),
+    ] {
+        let got = act(
+            &mut ctx,
+            &home,
+            subject,
+            verb,
+            value.clone(),
+            &policy,
+            plain,
+        )
+        .unwrap();
+        let why = got.0.get("confirm_reason").cloned();
+        assert_eq!(answer(got), asks, "{subject} {verb}");
+        assert_eq!(why, Some(s("hazard_confirm_required")), "{subject} {verb}");
+        // One yes is enough: the confirmed act goes on to the upstream.
+        let got = act(
+            &mut ctx,
+            &home,
+            subject,
+            verb,
+            value.clone(),
+            &policy,
+            confirmed,
+        )
+        .unwrap();
+        assert_eq!(answer(got), passes, "{subject} {verb}, confirmed");
+
+        let mut step = dict(vec![("subject", s(subject)), ("verb", s(verb))]);
+        if let Some(v) = value {
+            set(&mut step, "value", v);
+        }
+        let got = undo_plan(&mut ctx, &home, "that", &[step], &policy).unwrap();
+        assert_eq!(answer(got), asks, "undo {subject} {verb}");
+    }
+    let remembered = [dict(vec![("subject", s("den/warm")), ("verb", s("on"))])];
+    for memory in [&remembered[..], &[]] {
+        let got = restore(&mut ctx, &home, "den/warm", memory, &policy, None).unwrap();
+        assert_eq!(answer(got), asks, "restore");
+    }
+
+    // An ordinary scene and a confirm-tier lock's `lock` ask nothing; its `unlock` asks once, for the code.
+    for (subject, verb) in [("hall/scene-movie", "on"), ("front-door/lock", "lock")] {
+        let got = act(&mut ctx, &home, subject, verb, None, &policy, plain).unwrap();
+        assert_eq!(answer(got), passes, "{subject} {verb}");
+    }
+    let door = "front-door/lock";
+    let got = act(&mut ctx, &home, door, "unlock", None, &policy, plain).unwrap();
+    assert_eq!(got.0.get("requires"), Some(&s("confirm_code")));
+    assert_eq!(answer(got), asks);
+    let with_code = Extras {
+        confirm_code: Some("made-up"),
+        ..confirmed
+    };
+    let got = act(&mut ctx, &home, door, "unlock", None, &policy, with_code).unwrap();
+    assert_eq!(answer(got), passes);
 }

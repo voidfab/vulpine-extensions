@@ -40,9 +40,10 @@ Rooms file (`~/.config/vulpine/rooms.json`, or $VULPINE_ROOMS_FILE):
       }
     }
 
-Refused, whatever the row says: any row whose room, entity,
-notify service or label contains `garage_door` (an Alexa-bridged garage
-switch, never a speaker), and any group: `"group": true` or a name containing
+Refused, whatever the row says; the names are fixed in the code and no setting
+lifts them: any row whose room, entity, notify service or label contains
+`garage_door` or `garage-door` (the house this was written for has a garage
+switch that shows up as a speaker), and any group: `"group": true` or a name containing
 `everywhere`. Refusal errors name the room only, never an entity id.
 
 Hermetic mode (for tests): `VULPINE_ROOMCTL_FIXED_TIME_MS`
@@ -77,6 +78,9 @@ Drivers (each is a class below; adding one = one class + one name):
               audioClipStatus DONE event (measured), else estimated.
   cli         Any executable: argv with {url} {room} {text} {wav} {audible_ms}
               {volume} placeholders; ack = exit 0 (or a JSON line with ack_ms).
+  satellite   Vulpine's own small room speaker (a "puck"), through the program that
+              connects it: `control_socket` or a loopback `control_url`. That
+              program is part of Vulpine; nothing else answers this driver.
 
 More commands, each with usage of its own (`roomctl ambience -h`):
   ambience    play a looping sound in a room for a while: start, stop, status,

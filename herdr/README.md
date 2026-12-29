@@ -11,7 +11,7 @@ Most commands print one JSON object, so a script or another agent can read the a
 | `verify` | Do the claims in an agent's task report match the worktree's real git state | no |
 | `worktree` | Preflight, prepare, list, remove and collect one worktree per task | no |
 | `pane run` | Run one bounded command in one exact herdr pane | yes |
-| `courier deliver` | Hand the notes held for a busy pane to its agent | yes, or `hc` |
+| `courier deliver` | Hand the notes held for a busy pane to its agent | yes, or `hc` for a pane that is an `hc` terminal |
 
 The `herdr` crate is also a small library: `vulpine_herdr::retry_backoff` decides whether and when to retry an agent
 that stopped on a rate limit, an overload, a server error or a timeout.
@@ -20,8 +20,12 @@ that stopped on a rate limit, an overload, a server error or a timeout.
 
 - macOS or Linux, and git at `/usr/bin/git`
 - Rust 1.91 or later to build
-- `herdr`, the terminal multiplexer, for the commands marked above
-- `ripwire` on the `PATH` is optional; `verify` adds two informational rows when it is there
+- [`herdr`](https://github.com/herdrdev/herdr), a terminal multiplexer for coding agents, for the commands marked above
+- `hc`, the command of [herdr-core](https://github.com/herdrdev/herdr-core), only to deliver notes to a terminal it runs
+  (an address such as `t7`)
+- [`ripwire`](https://github.com/redhat-et/ripwire), a code analysis tool, is optional. When it is there, `verify` runs it
+  on the worktree and adds two informational rows. It takes the first `ripwire` in `~/.local/bin`, `/opt/homebrew/bin`,
+  `/usr/local/bin` or on the `PATH`; `VULPINE_DISPATCH_RIPWIRE=off` stops that
 
 Build it from the repository's root ([README](../README.md)); the program is `target/release/vulpine-herdr`.
 

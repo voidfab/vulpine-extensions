@@ -42,13 +42,29 @@ people's work and keep the terms named here.
 - License: MIT, in `pi/report/LICENSE-opinionate`
 - Changed: ported from Bash to TypeScript, with other bands, cache writes counted, and Codex transcripts read too.
 
+## CPython
+
+- Files that translate code from Python 3.9's standard library into Rust:
+  - `home/src/argparse.rs` and `room/src/argparse.rs`, and the option matching in
+    `herdr/src/courier/mod.rs` and `herdr/src/standup/mod.rs`: `Lib/argparse.py`
+  - `home/src/isodate.rs` and `home/src/pytime.rs`: parts of `Modules/_datetimemodule.c`
+  - `herdr/src/standup/pyos.rs`: parts of `Lib/posixpath.py`
+  - `herdr/src/courier/host.rs`, the UTF-8 decoding step: `Objects/stringlib/codecs.h`
+- Upstream: CPython 3.9, https://github.com/python/cpython
+- Copyright © 2001-2021 Python Software Foundation; All Rights Reserved
+- License: Python Software Foundation License Version 2. Its text, with the older licenses it carries along, is
+  `LICENSE-PYTHON`.
+- Changed: rewritten in Rust, and cut down to what these programs use.
+
+Other code here (JSON, URLs, HTTP, number and string formatting) follows what Python prints and accepts, including its
+error messages and help layout.
+
 ## Unicode data
 
 - Files: `pyjson/src/unicode/alnum.rs`, `pyjson/src/unicode/tables.rs`, `pyjson/src/unicode314.rs` and
   `home/src/casefold.rs`
 - What they are: ranges and case foldings printed by a Python interpreter (Unicode 13.0.0 and 16.0.0), which reads them
-  from the Unicode Character Database. Its files carry © 2020 (13.0.0) and © 2024 (16.0.0) Unicode, Inc. No Python source
-  is copied.
+  from the Unicode Character Database. Its files carry © 2020 (13.0.0) and © 2024 (16.0.0) Unicode, Inc.
 - License: Unicode License V3, as https://www.unicode.org/license.txt gave it on 2026-12-28:
 
     UNICODE LICENSE V3

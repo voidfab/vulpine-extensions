@@ -14,7 +14,7 @@ positional arguments:
                         (read-only upstream)
     recap               what happened to the mapped subjects over a window
                         (read-only)
-    act                 one verb on one subject (contract 3)
+    act                 one verb on one subject
     undo                put a set of subjects back; the plan is a JSON array
                         on stdin
     restore             'back on': restore what the gateway remembers turning

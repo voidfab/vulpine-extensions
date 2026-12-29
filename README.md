@@ -1,8 +1,11 @@
 # vulpine-extensions
 
-Tools that work around a coding agent or a home and need nothing else from Vulpine, the voice assistant they come
-from. They are for people who already run one of these: agents in [herdr](herdr/README.md) terminal panes, a house on
-Home Assistant, or the [Pi](https://pi.dev) coding agent. Take the part you need; the parts do not depend on each other.
+Tools that work around a coding agent or a home. They come from Vulpine, a voice assistant, and run without it, apart
+from [a few features](#what-needs-vulpine). They are for people who already run one of these: agents in
+[herdr](https://herdr.dev) terminal panes, a house on Home Assistant, or the [Pi](https://pi.dev) coding agent.
+
+Each program runs without the others. They share some source, so build them from a full checkout: one folder copied out
+will not build.
 
 ## What is inside
 
@@ -45,6 +48,12 @@ To work on them you need bun 1.4.3: `bun install`, then `bun run typecheck` and 
 - The home tools have been used with one house's devices. Yours will differ, so read the map that `vulpine-home init`
   proposes before you let a script act on it.
 - Usage lines call two of the programs `homectl` and `roomctl`, their earlier names.
+
+## What needs Vulpine
+
+- Confirming an act. `vulpine-home` never unlocks a lock without a code that only Vulpine's gateway makes, and holds back
+  hazard switches and scenes the same way ([details](home/README.md#what-is-refused-until-it-is-confirmed)).
+- The `satellite` driver of `vulpine-room`, which talks to Vulpine's own room speaker.
 
 ## Not included
 

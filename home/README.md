@@ -31,20 +31,54 @@ vulpine-home recap --since 3h
 ```
 
 Read the proposed map (`~/.config/vulpine/home.json`) before you use it, and delete what a script should never touch.
-[`examples/home.json`](../examples/home.json) shows its shape. `act` changes only the kinds named in `--allow-kinds`.
+[`examples/home.json`](../examples/home.json) shows its shape. `act`, `undo` and `restore` change only the kinds named in
+`--allow-kinds`. Without that option those are lights, switches, scenes and media players.
 
-**These tools cannot open a lock on their own.** An unlock needs `--confirmed` with a `--confirm-code` made for that one
-act. Only Vulpine's gateway makes those codes, and it is not in this repository. Without one the answer is
-`confirmation_required`, whatever else you pass. Reading a lock's state and locking it work. The same code is asked for
-a subject you name in `--confirm-subjects`, and for a switch whose name sounds like a hazard (a garage door, a heater)
-while the map's `hazard_denylist` is on; `"allow_hazard": true` on that switch's row lifts it.
+### What is refused until it is confirmed
 
-An `https://` Home Assistant address is checked against your system's trusted certificates, so a self-signed one has to
-be trusted there first. `vulpine-room` and `vulpine-frigate-relay` do not speak TLS: a room's `ha_url` must be
-`http://`, and that token crosses your network unencrypted.
+Some acts answer `confirmation_required` and change nothing:
 
-`play_station` looks the station up in the public directory at `radio-browser.info` and tells it the station was played,
-which adds one to that station's click count.
+- unlocking a lock, always;
+- a switch, a scene, or a plug mapped as a light, when its entity, label or subject has a hazard word in it (garage,
+  door, heater, unlock and about thirty more);
+- any row you mark `"tier": "confirm"` in the map, whatever its kind. A lock ignores the mark: unlocking already asks,
+  and locking never does;
+- a subject you name in `--confirm-subjects`.
+
+To confirm, a caller passes `--confirmed` with a `--confirm-code` made for that one act. **Only Vulpine's gateway makes
+those codes, and it is not in this repository.** So with these tools alone you cannot unlock a lock at all, and the only
+way to use a hazard row is to lift the check: `"allow_hazard": true` on the row, or `"hazard_denylist": false` at the
+top of the map, which turns off both the word check and the `tier` mark for every row.
+
+**A scene can do whatever Home Assistant put in it, and that includes unlocking a door.** These tools see a scene's name,
+not its contents, so a scene called "Leaving" that opens the garage runs without a question. Mark such a scene
+`"tier": "confirm"`, take it out of the map, or leave `scene` out of `--allow-kinds`. The same goes for a switch or a
+light that starts an automation in Home Assistant.
+
+### Commands that act without `--allow-kinds`
+
+- `camera-ptz` moves a camera. It works only on a camera whose row in the map's `frigate` block has a `ptz` setting.
+- `ring-snapshot` asks each camera in the map's `ring` block for a new picture.
+- `notify` sends one push through the Home Assistant notify service named in its input.
+
+Every `vulpine-room` command that plays, pauses or resumes a speaker also acts at once. The rooms file is its only list
+of what it may touch.
+
+### Network
+
+- `vulpine-home` checks an `https://` Home Assistant address against your system's trusted certificates, so a
+  self-signed one has to be trusted there first.
+- `vulpine-room` reaches Home Assistant over plain HTTP only: a room's `ha_url` must be `http://`, and the token crosses
+  your network unencrypted.
+- `vulpine-room` does use TLS for a Sonos speaker's own local API (`wss://<speaker>:1443`), with **certificate and host
+  name checks turned off**, because a Sonos player's certificate does not match its address. Another device on your
+  network could pose as the speaker. It would get the address of the sound file, the volume and a public API key, and no
+  token.
+- `vulpine-frigate-relay` does not use TLS.
+- `play_station` looks the station up in the public directory at `radio-browser.info` and tells it the station was
+  played, which adds one to that station's click count. Anyone can add a station there, so a stream address that is
+  `localhost` or a private, loopback or link-local IP address is skipped. A host name is not looked up first, so a name
+  that leads to a private address is not caught.
 
 **A room's speaker.** `vulpine-room init` writes `~/.config/vulpine/rooms.json` with no rooms in it. Copy one from
 [`examples/rooms.json`](../examples/rooms.json), put in your speaker's address, and set `url_server.bind` to this
@@ -59,6 +93,15 @@ vulpine-room speak --room office --text "Dinner is ready."
 `speak` needs a text to speech server that answers `POST /v1/audio/speech` (the `tts` block of the rooms file names
 it). None is included. `play` needs no server.
 
+Two refusals are fixed in the code and no setting lifts them. A row is never played if its room, entity, notify service
+or label contains `garage_door` or `garage-door`: in the house this was written for, a garage switch showed up as a
+speaker. A row with `"group": true` or `everywhere` in one of those names is refused too, because the tool speaks to one
+room at a time.
+
+The `satellite` driver and `calibrate`'s `--puck-room` are for Vulpine's own small room speaker, called a puck in the
+code. The program that connects it is part of Vulpine and is not published here. Without one, pass `--no-puck` to
+`calibrate` to skip its extra test line.
+
 **A camera.** Put `FRIGATE_URL`, `FRIGATE_USER`, `FRIGATE_PASSWORD`, `VISION_URL`, `VISION_MODEL` and, if your model
 server wants one, `VISION_API_KEY` in `~/.config/vulpine/frigate.env`, and your cameras in the `frigate` block of
 `home.json`.
@@ -69,7 +112,8 @@ vulpine-vision describe --camera front_door --question "Is there a package?"
 ```
 
 The frame goes to the server you name in `VISION_URL` and nowhere else. Clips need `ffmpeg`; resizing a still uses
-macOS's `sips`.
+macOS's `sips`. The `tag` command is a stub: the AprilTag detector is not included, so it always answers
+`detector_unavailable`.
 
 **Frigate alerts.** Every command takes the file with the signing secret as `--env-file`. Pass it each time: without it
 the relay looks only for files Vulpine's own install writes, and says it found none.
@@ -90,7 +134,12 @@ network unencrypted. `vulpine-home` reads Frigate and Ring over MQTT the same wa
 
 - Usage lines and messages call the first two programs `homectl` and `roomctl`, their names inside the project they
   come from. Scripts that parse the output can rely on that.
+- The Home Assistant token is in a file called `room-speaker.env` because `vulpine-room` had it first. Both programs
+  read it.
+- A crash prints a line that says `Traceback` and `no Python frames`, then the error, and exits with 1. That is the
+  shape the Python versions had. There is no Python here.
 - The code follows Python's `json`, `argparse` and `urllib` closely, down to error texts, because these tools replaced
   Python scripts whose output other programs read. That is why `home` and `pyjson` hold their own small parsers.
 - The JSON shapes are the tools' interface, but this is version 0.1 and they can still change.
-- `home` ports a little Apache-2.0 code and holds Unicode tables; `THIRD_PARTY_NOTICES.md` at the root has both notices.
+- `home` ports a little Apache-2.0 code, translates parts of Python's standard library and holds Unicode tables;
+  `THIRD_PARTY_NOTICES.md` at the root has the notices.
